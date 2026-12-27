@@ -1,14 +1,5 @@
 [
   {
-    "id": "a1b2c3d4-1234-4abc-8def-123456789001",
-    "name": "Nurasyl Ilyas",
-    "email": "nurasyl@example.com",
-    "phone": "+77001234567",
-    "group": "friends",
-    "createdAt": "2026-12-10T10:00:00.000Z",
-    "updatedAt": "2026-12-10T10:00:00.000Z"
-  },
-  {
     "id": "b2c3d4e5-1234-4abc-8def-123456789002",
     "name": "Alikhan",
     "email": "alikhan@example.com",
@@ -43,5 +34,14 @@
     "group": "family",
     "createdAt": "2026-12-10T14:00:00.000Z",
     "updatedAt": "2026-12-10T14:00:00.000Z"
+  },
+  {
+    "id": "a3bc7ba4-3256-4897-a8b3-bb217b25b97d",
+    "name": "Daniyar Bekov",
+    "email": "daniyar@example.com",
+    "phone": "+77015554433",
+    "group": "work",
+    "createdAt": "2026-12-27T09:48:50.549Z",
+    "updatedAt": "2026-12-27T09:48:50.549Z"
   }
 ]
