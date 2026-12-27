@@ -23,13 +23,14 @@ app
   .get((req, res) => {
     res.status(200).json({
       data: {
-        name: 'Contacts REST API',
-        version: '2.0.0',
-        framework: 'Express 5',
+        fullName: 'Nurasyl Ilyas',
+        group: 'SE-2536',
+        studentId: '254188',
+        variant: 8,
+        resource: 'Contacts',
         endpoints: [
           'GET /',
           'GET /api/contacts',
-          'GET /api/contacts?group=<value>',
           'GET /api/contacts/:id',
           'POST /api/contacts',
           'PUT /api/contacts/:id',

@@ -2,69 +2,72 @@ const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATA_FILE = path.join(__dirname, '..', '..', 'data', 'contacts.json');
-const ALLOWED_GROUPS = ['family', 'friends', 'work', 'study', 'other'];
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
+const DATA_DIR = path.join(__dirname, '..', '..', 'data');
+const DATA_FILE = path.join(DATA_DIR, 'contacts.json');
+const ALLOWED_GROUPS = ['family', 'friends', 'work'];
+const ALLOWED_FIELDS = ['name', 'email', 'phone', 'group'];
 
 async function readAll() {
-  const raw = await fs.readFile(DATA_FILE, 'utf-8');
-  return JSON.parse(raw);
+  try {
+    const raw = await fs.readFile(DATA_FILE, 'utf-8');
+    return JSON.parse(raw);
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      await fs.writeFile(DATA_FILE, '[]', 'utf-8');
+      return [];
+    }
+    throw error;
+  }
 }
 
 async function writeAll(contacts) {
   await fs.writeFile(DATA_FILE, JSON.stringify(contacts, null, 2), 'utf-8');
 }
 
-function validate(data, { partial = false } = {}) {
+function extractValidFields(data, { partial = false } = {}) {
+  const fields = {};
   const errors = [];
 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return ['Request body must be a JSON object'];
+    return { fields, errors: ['Body must be a JSON object'] };
   }
 
-  if (partial && Object.keys(data).length === 0) {
-    return ['At least one field must be provided for update'];
-  }
-
-  const shouldCheck = (field) => !partial || data[field] !== undefined;
-
-  if (shouldCheck('name')) {
-    if (typeof data.name !== 'string' || data.name.trim().length < 2) {
-      errors.push('name is required and must be at least 2 characters long');
+  for (const key of ALLOWED_FIELDS) {
+    if (!Object.hasOwn(data, key)) {
+      if (!partial && (key === 'name' || key === 'email')) {
+        errors.push(`${key} is required`);
+      }
+      continue;
     }
-  }
 
-  if (shouldCheck('email')) {
-    if (typeof data.email !== 'string' || !EMAIL_REGEX.test(data.email.trim())) {
-      errors.push('email is required and must be a valid email address');
-    }
-  }
-
-  if (shouldCheck('phone')) {
-    if (typeof data.phone !== 'string' || !PHONE_REGEX.test(data.phone.trim())) {
-      errors.push('phone is required and must be a valid phone number');
-    }
-  }
-
-  if (shouldCheck('group')) {
-    if (
-      typeof data.group !== 'string' ||
-      !ALLOWED_GROUPS.includes(data.group.trim().toLowerCase())
-    ) {
+    const value = data[key];
+    if (typeof value !== 'string') {
+      errors.push(`${key} must be a string`);
+    } else if (key === 'name' && !value.trim()) {
+      errors.push('name cannot be empty');
+    } else if (key === 'email' && !value.includes('@')) {
+      errors.push('email must contain @');
+    } else if (key === 'group' && !ALLOWED_GROUPS.includes(value)) {
       errors.push(`group must be one of: ${ALLOWED_GROUPS.join(', ')}`);
+    } else {
+      fields[key] = value;
     }
   }
 
-  return errors;
+  return { fields, errors };
+}
+
+function validate(data, options = {}) {
+  return extractValidFields(data, options).errors;
 }
 
 async function findAll(groupFilter) {
   const contacts = await readAll();
 
-  if (groupFilter) {
-    const normalized = groupFilter.trim().toLowerCase();
-    return contacts.filter((c) => c.group.toLowerCase() === normalized);
+  if (groupFilter !== undefined && groupFilter !== null) {
+    const normalized = String(groupFilter).toLowerCase();
+    return contacts.filter((c) => c.group?.toLowerCase() === normalized);
   }
 
   return contacts;
@@ -77,14 +80,12 @@ async function findById(id) {
 
 async function create(payload) {
   const contacts = await readAll();
+  const { fields } = extractValidFields(payload);
   const now = new Date().toISOString();
 
   const newContact = {
     id: crypto.randomUUID(),
-    name: payload.name.trim(),
-    email: payload.email.trim().toLowerCase(),
-    phone: payload.phone.trim(),
-    group: payload.group.trim().toLowerCase(),
+    ...fields,
     createdAt: now,
     updatedAt: now,
   };
@@ -103,12 +104,10 @@ async function replace(id, payload) {
     return null;
   }
 
+  const { fields } = extractValidFields(payload);
   const updatedContact = {
     id: contacts[index].id,
-    name: payload.name.trim(),
-    email: payload.email.trim().toLowerCase(),
-    phone: payload.phone.trim(),
-    group: payload.group.trim().toLowerCase(),
+    ...fields,
     createdAt: contacts[index].createdAt,
     updatedAt: new Date().toISOString(),
   };
@@ -127,13 +126,10 @@ async function update(id, payload) {
     return null;
   }
 
-  const current = contacts[index];
+  const { fields } = extractValidFields(payload, { partial: true });
   const updatedContact = {
-    ...current,
-    ...(payload.name !== undefined && { name: payload.name.trim() }),
-    ...(payload.email !== undefined && { email: payload.email.trim().toLowerCase() }),
-    ...(payload.phone !== undefined && { phone: payload.phone.trim() }),
-    ...(payload.group !== undefined && { group: payload.group.trim().toLowerCase() }),
+    ...contacts[index],
+    ...fields,
     updatedAt: new Date().toISOString(),
   };
 
