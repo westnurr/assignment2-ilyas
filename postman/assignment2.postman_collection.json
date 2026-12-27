@@ -1,0 +1,65 @@
+﻿{
+  "info": {
+    "name": "Assignment 2 - Contacts API (Express 5 MVC)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "sampleId", "value": "a1b2c3d4-1234-4abc-8def-123456789001" }
+  ],
+  "item": [
+    { "name": "GET / (API Info)", "request": { "method": "GET", "url": "{{baseUrl}}/" } },
+    { "name": "GET /api/contacts (List All)", "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts" } },
+    { "name": "GET /api/contacts?group=work (Filter)", "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts?group=work" } },
+    { "name": "GET /api/contacts/:id (Get One)", "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts/{{sampleId}}" } },
+    {
+      "name": "POST /api/contacts (Create)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Daniyar Bekov\",\n  \"email\": \"daniyar@example.com\",\n  \"phone\": \"+77015554433\",\n  \"group\": \"work\"\n}" },
+        "url": "{{baseUrl}}/api/contacts"
+      }
+    },
+    {
+      "name": "PUT /api/contacts/:id (Replace)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Nurasyl Updated\",\n  \"email\": \"nurasyl.updated@example.com\",\n  \"phone\": \"+77001234599\",\n  \"group\": \"work\"\n}" },
+        "url": "{{baseUrl}}/api/contacts/{{sampleId}}"
+      }
+    },
+    {
+      "name": "PATCH /api/contacts/:id (Partial Update)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"group\": \"friends\"\n}" },
+        "url": "{{baseUrl}}/api/contacts/{{sampleId}}"
+      }
+    },
+    { "name": "DELETE /api/contacts/:id (Delete)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/contacts/{{sampleId}}" } },
+    {
+      "name": "ERROR 1 - Invalid JSON (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"name\": \"Broken JSON\", " },
+        "url": "{{baseUrl}}/api/contacts"
+      }
+    },
+    {
+      "name": "ERROR 2 - Validation Error (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"group\": \"invalid\"\n}" },
+        "url": "{{baseUrl}}/api/contacts"
+      }
+    },
+    { "name": "ERROR 3 - Record Not Found (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/contacts/non-existent-id" } },
+    { "name": "ERROR 4 - Unsupported Method (405)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/contacts" } },
+    { "name": "ERROR 5 - Unknown Path (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/unknown" } }
+  ]
+}
